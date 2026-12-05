@@ -1,48 +1,99 @@
-# Balatro（小丑牌）修改器 v0.3
+# Balatro（小丑牌）AI CLI & 原生桥接工具
 
-基于 Balatro v1.0.1o-FULL（LÖVE 2D 引擎）源码结构分析制作的原生 Lua 注入式修改器。
+基于 Balatro v1.0.1o-FULL（LÖVE 2D 引擎）原生 Lua 注入实现的**纯净无作弊 AI 命令行接口（模式 A）**，可直接让 Coding Agent 或外部脚本通过命令行实时读取局面、做出决策并驱动真实游戏窗口对局。
 
-## 实现原理
+## 架构概览
 
-`Balatro.exe` 由 LÖVE2D 运行时 stub 与附加在末尾的明文 Lua ZIP 包组成：
-- 修改器脚本 [trainer.lua](trainer/trainer.lua) 注入为包内 `cheat/trainer.lua`，并在 `main.lua` 末尾追加 `require "cheat/trainer"`。
-- 通过包装 `love.keypressed`、`love.update` 和 `love.draw` 实现热键拦截、状态锁定与游戏内中文浮窗绘制（复用游戏自带字体 `resources/fonts/NotoSansSC-Bold.ttf`）。
-- 直接修改游戏状态：
-  - 当前回合出牌 / 弃牌：`G.GAME.current_round.hands_left` / `discards_left`（调用 `ease_hands_played`、`ease_discard`）
-  - 每回合基础上限：`G.GAME.round_resets.hands` / `discards`
-  - 金额：`G.GAME.dollars`（调用 `ease_dollars` 同步更新 HUD `'dollar_text_UI'`）
-  - 小丑槽位 / 手牌上限：`G.jokers.config.card_limit` 与 `G.hand:change_size(delta)`（对局出牌阶段增加手牌上限时会自动从牌堆立刻补牌）
-  - 全卡牌解锁：遍历 `G.P_CENTERS`、`G.P_BLINDS`、`G.P_TAGS` 设置 `unlocked` / `discovered` / `alerted = true`，并刷新图鉴与存档进度
+1. **游戏内 Lua Bridge**（[bridge/ai_bridge.lua](bridge/ai_bridge.lua)、[bridge/json.lua](bridge/json.lua)）
+   - 通过 [patcher.py](patcher.py) 的 `install-bridge` 模式从原始备份 `Balatro.exe.orig` 重建注入，**不包含任何修改器/作弊代码**。
+   - 复用游戏内 `love.dll` 原生内置的 LuaSocket，在本地 `127.0.0.1:12346`（可通过 `BALATRO_BRIDGE_PORT` 自定义）提供非阻塞 JSON-Lines RPC 服务。
+   - **严格公平边界**：
+     - 所有操作均执行与原生 UI 一致的合法性校验（金额、槽位、Boss 盲注规则、强制选牌等）。
+     - Boss 盲注翻面暗牌（手牌及小丑牌）保持隐藏，不泄露牌面信息。
+     - 牌库信息仅输出与游戏内「查看牌组」等价的**无序统计**，绝不暴露发牌顺序。
+   - 游戏左上角显示轻量状态角标 `AI Bridge :12346 [Fair]`，按 `F12` 可显示/隐藏。
 
-## 使用方法
+2. **Python 客户端与 CLI**（[balatro_ai/](balatro_ai/)、[balatro_cli.py](balatro_cli.py)）
+   - [balatro_ai/client.py](balatro_ai/client.py)：可复用的 `BalatroClient`（内置阻塞事件同步等待与可选 JSONL 跑分日志记录，后续模式 B 自动评测可直接复用）。
+   - [balatro_ai/formatter.py](balatro_ai/formatter.py)：面向人类与 LLM 的紧凑局面文本渲染器。
+   - [balatro_cli.py](balatro_cli.py)（或 `python -m balatro_ai`）：完整 CLI 命令行入口。
 
-> 操作前请先关闭正在运行的 `Balatro.exe`。
+---
 
-- **安装 / 更新修改器**：双击 `install.bat` 或运行 `python patcher.py install`
-  - 首次安装会自动在游戏目录生成原始备份 `Balatro.exe.orig`，之后每次安装均基于 `.orig` 重建，可安全重复执行。
-- **卸载还原**：双击 `uninstall.bat` 或运行 `python patcher.py uninstall`
-- **指定其他路径**：`python patcher.py install --game "你的路径\Balatro.exe"`
+## 快速开始（纯净 AI 模式）
 
-## 游戏内快捷键
+> 注入或还原前，请先关闭正在运行的 `Balatro.exe`。
 
-| 快捷键 | 功能说明 |
+### 1. 安装纯净 AI Bridge（无修改器）
+
+双击 [install_bridge.bat](install_bridge.bat) 或运行：
+
+```bash
+python patcher.py install-bridge
+python patcher.py status
+```
+
+如需还原原版游戏，双击 [uninstall.bat](uninstall.bat) 或运行：
+
+```bash
+python patcher.py uninstall
+```
+
+### 2. 启动游戏并连接
+
+直接正常启动 `Balatro.exe`（或运行 `python balatro_cli.py launch`），然后查看局面：
+
+```bash
+python balatro_cli.py ping
+python balatro_cli.py status
+```
+
+---
+
+## CLI 常用命令
+
+所有命令均支持全局参数：`--json`（JSON 输出）、`--compact`（精简输出）、`--no-wait`（不等待动画结算）、`--port <端口>`、`--log <runs/xxx.jsonl>`。
+
+### 开局与系统
+| 命令 | 说明 |
 | --- | --- |
-| `F1` | 显示 / 隐藏左上角修改器状态面板 |
-| `F2` / `F3` | 当前回合出牌次数 `+1` / `-1` |
-| `F5` / `F6` | 当前回合弃牌次数 `+1` / `-1` |
-| `Shift + F2` / `Shift + F3` | 每回合基础出牌次数 `+1` / `-1`（下回合起永久生效，最低 1） |
-| `Shift + F5` / `Shift + F6` | 每回合基础弃牌次数 `+1` / `-1`（下回合起永久生效，最低 0） |
-| `F9` / `F10` | 当前金额 `+$10` / `-$10`（`Shift + F9` / `F10` 为 `+$100` / `-$100`） |
-| `F4` | 开启 / 关闭 **金额锁定**（保持不低于开启时金额，默认至少 `$100`） |
-| `F7` | 开启 / 关闭 **无限出牌** 锁定（保持不低于开启时数值，默认至少 5） |
-| `F8` | 开启 / 关闭 **无限弃牌** 锁定（保持不低于开启时数值，默认至少 5） |
-| `]` / `[` | 小丑槽位 `+1` / `-1`（`Shift + ]` / `[` 为 `+5` / `-5`，最低 1） |
-| `=` / `-` | 手牌上限 `+1` / `-1`（`Shift + =` / `-` 为 `+5` / `-5`，最低 1，出牌阶段增加会立刻补牌） |
-| `F11`（3 秒内按两次确认） | 解锁并发现全部卡牌、牌组、盲注、标签及挑战，**保持成就可用** |
-| `Shift + F11`（3 秒内按两次确认） | 官方同款完全解锁（额外设置 `all_unlocked = true`，解锁全部赌注，**会禁用该存档的成就获取**） |
+| `python balatro_cli.py status` | 查看当前完整局面（阶段、盲注、手牌、小丑、消耗牌、商店、牌型、牌库统计与合法操作） |
+| `python balatro_cli.py wait` | 等待游戏启动并进入可操作稳定状态 |
+| `python balatro_cli.py speed 4` | 设置游戏动画倍速（`0.5` ~ `16`） |
+| `python balatro_cli.py start --deck b_red --stake 1 [--seed SEED]` | 开新局（支持指定牌组、1~8 赌注、固定种子） |
+| `python balatro_cli.py continue` | 从主菜单继续存档对局 |
+| `python balatro_cli.py endless` | 通关 Ante 8 后进入无尽模式继续冲高分 |
+| `python balatro_cli.py dismiss` | 关闭当前弹窗覆盖层 |
+| `python balatro_cli.py menu` | 返回主菜单 |
 
-## 存档与解锁注意事项
+### 盲注与出牌
+| 命令 | 说明 |
+| --- | --- |
+| `python balatro_cli.py blind select` | 选择当前盲注开始回合 |
+| `python balatro_cli.py blind skip` | 跳过小盲注 / 大盲注并领取跳盲注标签 |
+| `python balatro_cli.py blind reroll` | 重掷 Boss 盲注（需拥有对应优惠券且资金充足） |
+| `python balatro_cli.py preview 1 2 3 4 5` | 预览选中手牌构成的牌型与基础筹码/倍率（不出牌，暗牌保持隐藏） |
+| `python balatro_cli.py play 1 3 4 5 7` | 按 1-based 序号打出 1~5 张手牌 |
+| `python balatro_cli.py discard 2 6` | 按 1-based 序号弃掉 1~5 张手牌 |
+| `python balatro_cli.py sort rank` / `sort suit` | 按点数或花色整理手牌 |
+| `python balatro_cli.py reorder jokers 1 4` | 将第 1 张小丑移动到第 4 位（也支持 `hand`、`consumables` 或 `--order 3 1 2`） |
+| `python balatro_cli.py cashout` | 回合结算领取赏金进入商店 |
 
-- 游戏存档位于 `%APPDATA%\Balatro`（例如 `%APPDATA%\Balatro\1\profile.jkr`）。
-- 按两次 `F11` 或 `Shift + F11` 执行解锁后会**立即写入当前存档**，无法通过卸载修改器撤销该存档的解锁状态；建议操作前先备份 `%APPDATA%\Balatro`。
-- 如只想保留游戏成就，请使用 `F11`；`Shift + F11` 会将该存档标记为官方全解锁状态并禁用成就。
+### 商店、卡包与卡牌管理
+| 命令 | 说明 |
+| --- | --- |
+| `python balatro_cli.py shop buy 1 [--use]` | 购买商店第 1 张商品（加 `--use` 可即买即用消耗牌） |
+| `python balatro_cli.py shop voucher 1` | 购买商店第 1 张优惠券 |
+| `python balatro_cli.py shop pack 1` | 购买并打开第 1 个补充包 |
+| `python balatro_cli.py shop reroll` | 重掷商店商品 |
+| `python balatro_cli.py shop next` | 离开商店进入下一盲注 |
+| `python balatro_cli.py pack pick 2 [--targets 1 3]` | 从补充包选第 2 张牌（需选定手牌的塔罗/幻灵牌用 `--targets` 指定） |
+| `python balatro_cli.py pack skip` | 跳过当前补充包 |
+| `python balatro_cli.py use 1 [--targets 2]` | 使用消耗牌槽中的第 1 张牌 |
+| `python balatro_cli.py sell joker 2` | 出售第 2 张小丑牌（也可 `sell consumable 1`） |
+
+---
+
+## 附录：旧版修改器模式
+
+原有的本地修改器脚本仍保留在 [trainer/trainer.lua](trainer/trainer.lua) 中，如需切换回纯修改器模式可运行 `python patcher.py install-trainer`；切换回纯净 AI 模式运行 `python patcher.py install-bridge`（两种模式均从 `Balatro.exe.orig` 独立重建，互不残留）。
