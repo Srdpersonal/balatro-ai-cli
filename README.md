@@ -8,7 +8,7 @@ A **pure, fair-play AI CLI and in-game Lua RPC bridge** for Balatro (`v1.0.1o-FU
 
 In an unseeded, strictly fair live run (Red Deck / White Stake), an AI agent autonomously played via this CLI—farming economy with Mail-In Rebate, assembling a `Baron + Hanging Chad + Photograph + Constellation` engine, applying Blue Seal via Spectral Packs, cloning Polychrome face cards with Death, and scoring **8,959,586** in Ante 6 Boss (*The Serpent*):
 
-| Live Game Window (`AI Bridge :12346 [Fair]` badge at top-left) | AI Agent CLI Decision Loop (exact same Ante 6 Big Blind & Shop) |
+| Live Game Window (`1,860,808` one-shot on Ante 7 Boss, `AI Bridge :12346 [Fair]` badge) | AI Agent Autonomous CLI Decision Loop (Ante 6 Big Blind & Shop) |
 | :---: | :---: |
 | ![Balatro AI Bridge live gameplay](assets/gameplay-bridge.jpg) | ![AI Agent CLI workflow](assets/agent-workflow.jpg) |
 

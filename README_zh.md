@@ -8,7 +8,7 @@
 
 在完全公平、零作弊的真实窗口对局中（红色牌组 / 赌注 1），AI Agent 通过 CLI 自主完成弃牌赚经济、构筑 `男爵 + 未断选票 + 照片 + 星座` 体系、开幻灵/塔罗包贴蓝蜡封与克隆多彩人头牌，并在 Ante 6 Boss（巨蛇）中打出单轮 **8,959,586** 分：
 
-| 真实游戏窗口（左上角 `AI Bridge :12346 [Fair]` 状态角标） | AI Agent 自主调用 CLI 决策链路（对应同一回合与商店构筑） |
+| 真实游戏窗口（Ante 7 Boss 一击 `1,860,808` 分，左上角 `AI Bridge :12346 [Fair]` 角标） | AI Agent 自主调用 CLI 决策链路（Ante 6 大盲注与商店构筑） |
 | :---: | :---: |
 | ![Balatro AI Bridge 实机运行画面](assets/gameplay-bridge.jpg) | ![AI Agent 自主决策与 CLI 执行过程](assets/agent-workflow.jpg) |
 
