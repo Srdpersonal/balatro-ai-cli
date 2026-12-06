@@ -10,7 +10,7 @@
 
 | 真实游戏窗口（Ante 7 Boss 一击 `1,860,808` 分，左上角 `AI Bridge :12346 [Fair]` 角标） | AI Agent 自主调用 CLI 决策链路（Ante 6 大盲注与商店构筑） |
 | :---: | :---: |
-| ![Balatro AI Bridge 实机运行画面](assets/gameplay-bridge.jpg) | ![AI Agent 自主决策与 CLI 执行过程](assets/agent-workflow.jpg) |
+| ![Balatro AI Bridge 实机运行画面](assets/gameplay-boss-1.86m.jpg) | ![AI Agent 自主决策与 CLI 执行过程](assets/agent-workflow.jpg) |
 
 ## 架构概览
 

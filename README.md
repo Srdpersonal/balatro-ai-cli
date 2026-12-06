@@ -10,7 +10,7 @@ In an unseeded, strictly fair live run (Red Deck / White Stake), an AI agent aut
 
 | Live Game Window (`1,860,808` one-shot on Ante 7 Boss, `AI Bridge :12346 [Fair]` badge) | AI Agent Autonomous CLI Decision Loop (Ante 6 Big Blind & Shop) |
 | :---: | :---: |
-| ![Balatro AI Bridge live gameplay](assets/gameplay-bridge.jpg) | ![AI Agent CLI workflow](assets/agent-workflow.jpg) |
+| ![Balatro AI Bridge live gameplay](assets/gameplay-boss-1.86m.jpg) | ![AI Agent CLI workflow](assets/agent-workflow.jpg) |
 
 ## Architecture
 
