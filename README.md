@@ -102,9 +102,3 @@ All commands accept global flags: `--json` (raw JSON output), `--compact` (conci
 | `python balatro_cli.py pack skip` | Skip the current booster pack |
 | `python balatro_cli.py use 1 [--targets 2]` | Use consumable `#1` (pass `--targets` if it targets hand cards) |
 | `python balatro_cli.py sell joker 2` | Sell Joker `#2` (also supports `sell consumable 1`) |
-
----
-
-## Appendix: Legacy Trainer Mode
-
-The original standalone trainer script is kept separately in [trainer/trainer.lua](trainer/trainer.lua). To switch to trainer-only mode, run `python patcher.py install-trainer`; to switch back to pure fair AI mode, run `python patcher.py install-bridge`. Both modes rebuild cleanly from `Balatro.exe.orig` and never mix code.

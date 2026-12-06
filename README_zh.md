@@ -101,9 +101,3 @@ python balatro_cli.py status
 | `python balatro_cli.py pack skip` | 跳过当前补充包 |
 | `python balatro_cli.py use 1 [--targets 2]` | 使用消耗牌槽中的第 1 张牌 |
 | `python balatro_cli.py sell joker 2` | 出售第 2 张小丑牌（也可 `sell consumable 1`） |
-
----
-
-## 附录：旧版修改器模式
-
-原有的本地修改器脚本仍保留在 [trainer/trainer.lua](trainer/trainer.lua) 中，如需切换回纯修改器模式可运行 `python patcher.py install-trainer`；切换回纯净 AI 模式运行 `python patcher.py install-bridge`（两种模式均从 `Balatro.exe.orig` 独立重建，互不残留）。
