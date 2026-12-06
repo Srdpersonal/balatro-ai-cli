@@ -6,7 +6,7 @@ local json = require("ai/json")
 local ok_sock, socket = pcall(require, "socket")
 
 local Bridge = {
-    version = "0.1.0",
+    version = "0.2.0",
     host = "127.0.0.1",
     port = tonumber(os.getenv("BALATRO_BRIDGE_PORT") or "12346") or 12346,
     server = nil,
@@ -123,11 +123,36 @@ local function extract_lines_from_ui_list(line_list)
     return table.concat(lines, " | ")
 end
 
+-- Shadow DynaText while extracting card/tag UI descriptions so we never allocate
+-- GPU love.graphics.Text objects or leak Moveable nodes into G.MOVEABLES / G.I.MOVEABLE.
+local function make_dummy_dynatext(cfg)
+    cfg = cfg or {}
+    local str = cfg.string
+    if type(str) ~= "table" then
+        str = { str }
+    end
+    return {
+        __bridge_dummy = true,
+        string = str,
+        config = cfg,
+    }
+end
+
+local function with_dummy_dynatext(fn)
+    local orig_dynatext = DynaText
+    DynaText = make_dummy_dynatext
+    local ok, res = pcall(fn)
+    DynaText = orig_dynatext
+    return ok, res
+end
+
 local function extract_card_description(card)
     if not card or type(card.generate_UIBox_ability_table) ~= "function" then
         return ""
     end
-    local ok, ui_tbl = pcall(card.generate_UIBox_ability_table, card)
+    local ok, ui_tbl = with_dummy_dynatext(function()
+        return card:generate_UIBox_ability_table()
+    end)
     if not ok or type(ui_tbl) ~= "table" then
         return ""
     end
@@ -169,7 +194,7 @@ local function extract_tag_info(tag_obj, tag_key, blind_type)
 
     local desc = ""
     if tag_obj then
-        local ok_u, sprite = pcall(function()
+        local ok_u, sprite = with_dummy_dynatext(function()
             if tag_obj.tag_sprite and tag_obj.tag_sprite.ability_UIBox_table then
                 return tag_obj.tag_sprite
             end
@@ -707,6 +732,29 @@ local function build_available_decks()
     return decks
 end
 
+local function has_save_file()
+    if G and G.SAVED_GAME then return true end
+    if not (G and G.SETTINGS and G.SETTINGS.profile and love and love.filesystem) then
+        return false
+    end
+    return love.filesystem.getInfo(G.SETTINGS.profile .. "/save.jkr") ~= nil
+end
+
+local function load_saved_game()
+    if G and G.SAVED_GAME then return G.SAVED_GAME end
+    if not (G and G.SETTINGS and G.SETTINGS.profile and type(get_compressed) == "function" and type(STR_UNPACK) == "function") then
+        return nil
+    end
+    local raw = get_compressed(G.SETTINGS.profile .. "/save.jkr")
+    if not raw then return nil end
+    local ok, unpacked = pcall(STR_UNPACK, raw)
+    if ok and type(unpacked) == "table" then
+        G.SAVED_GAME = unpacked
+        return unpacked
+    end
+    return nil
+end
+
 local function build_legal_actions(overlay, ready)
     local actions = json.array({})
     if not ready then return actions end
@@ -730,7 +778,7 @@ local function build_legal_actions(overlay, ready)
 
     if st == G.STATES.MENU then
         actions[#actions + 1] = "start_run"
-        if G.SAVED_GAME then actions[#actions + 1] = "continue_run" end
+        if has_save_file() then actions[#actions + 1] = "continue_run" end
     elseif st == G.STATES.BLIND_SELECT then
         actions[#actions + 1] = "select_blind"
         if find_skip_blind_button() then actions[#actions + 1] = "skip_blind" end
@@ -790,7 +838,7 @@ local function build_state()
     }
 
     if st == G.STATES.MENU or st == G.STATES.GAME_OVER or overlay == "WIN" then
-        res.has_saved_run = (G and G.SAVED_GAME ~= nil) and true or false
+        res.has_saved_run = has_save_file()
         res.available_decks = build_available_decks()
     end
 
@@ -1141,6 +1189,26 @@ function HANDLERS.ping()
         bridge_version = Bridge.version,
         game_version = VERSION or "unknown",
         port = Bridge.port,
+        moveables = (G and G.MOVEABLES) and #G.MOVEABLES or 0,
+        i_moveable = (G and G.I and G.I.MOVEABLE) and #G.I.MOVEABLE or 0,
+        lua_mem_kb = math.floor(collectgarbage("count")),
+        fps = (love and love.timer and love.timer.getFPS) and love.timer.getFPS() or nil,
+    }
+end
+
+function HANDLERS.poll()
+    refresh_state_maps()
+    local overlay = detect_overlay()
+    local ready, busy_reason = check_readiness()
+    return {
+        bridge_version = Bridge.version,
+        state = state_name(G and G.STATE),
+        stage = stage_name(G and G.STAGE),
+        overlay = overlay,
+        ready = ready,
+        busy_reason = busy_reason,
+        paused = (G and G.SETTINGS and G.SETTINGS.paused) and true or false,
+        gamespeed = (G and G.SETTINGS and G.SETTINGS.GAMESPEED) or 1,
     }
 end
 
@@ -1197,10 +1265,14 @@ function HANDLERS.continue_run()
     if G.STATE ~= G.STATES.MENU then
         error("continue_run is only valid in MENU state (current: " .. state_name(G.STATE) .. ")")
     end
-    if not G.SAVED_GAME then
+    local saved = load_saved_game()
+    if not saved then
         error("no saved run available to continue")
     end
-    G.FUNCS.start_run(nil, { savetext = G.SAVED_GAME })
+    if G.OVERLAY_MENU then
+        G.FUNCS.exit_overlay_menu()
+    end
+    G.FUNCS.start_run(nil, { savetext = saved })
     note_action("continue_run")
     return { dispatched = true }
 end

@@ -55,17 +55,26 @@ class BalatroClient:
     def _ensure_connected(self) -> None:
         if self._sock is not None:
             return
-        try:
-            sock = socket.create_connection((self.host, self.port), timeout=self.timeout)
-            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            sock.settimeout(self.timeout)
-            self._sock = sock
-            self._rfile = sock.makefile("r", encoding="utf-8", newline="\n")
-        except OSError as exc:
-            raise BridgeError(
-                f"无法连接到 Balatro AI Bridge ({self.host}:{self.port}): {exc}。"
-                "请确认已执行 `python patcher.py install-bridge` 并已启动 Balatro.exe。"
-            ) from exc
+        last_exc: OSError | None = None
+        for retry in range(3):
+            try:
+                sock = socket.create_connection((self.host, self.port), timeout=self.timeout)
+                sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                sock.settimeout(self.timeout)
+                self._sock = sock
+                self._rfile = sock.makefile("r", encoding="utf-8", newline="\n")
+                return
+            except OSError as exc:
+                last_exc = exc
+                # Retry briefly on transient Windows ephemeral-port contention (WSAEADDRINUSE = 10048)
+                if getattr(exc, "winerror", None) == 10048 and retry < 2:
+                    time.sleep(0.15 * (retry + 1))
+                    continue
+                break
+        raise BridgeError(
+            f"无法连接到 Balatro AI Bridge ({self.host}:{self.port}): {last_exc}。"
+            "请确认已执行 `python patcher.py install-bridge` 并已启动 Balatro.exe。"
+        ) from last_exc
 
     def call(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         self._req_id += 1
@@ -129,7 +138,7 @@ class BalatroClient:
     def wait_ready(
         self,
         timeout: float = 30.0,
-        poll_interval: float = 0.08,
+        poll_interval: float = 0.10,
         settle_ticks: int = 2,
         min_delay: float = 0.18,
         expect_leave_state: str | None = None,
@@ -139,27 +148,38 @@ class BalatroClient:
 
         deadline = time.monotonic() + timeout
         ready_streak = 0
-        last_state: dict[str, Any] = {}
+        last_poll: dict[str, Any] = {}
         left_initial = expect_leave_state is None
+        use_poll = True
 
         while time.monotonic() < deadline:
-            st = self.call("state")
-            last_state = st
+            if use_poll:
+                try:
+                    st = self.call("poll")
+                except BridgeError as exc:
+                    if "unknown method: poll" in str(exc):
+                        use_poll = False
+                        st = self.call("state")
+                    else:
+                        raise
+            else:
+                st = self.call("state")
+            last_poll = st
             if not left_initial and st.get("state") != expect_leave_state:
                 left_initial = True
 
             if st.get("ready") and (left_initial or time.monotonic() > deadline - timeout + 1.5):
                 ready_streak += 1
                 if ready_streak >= settle_ticks:
-                    return st
+                    return self.call("state") if use_poll else st
             else:
                 ready_streak = 0
             time.sleep(poll_interval)
 
         raise BridgeError(
             f"等待游戏状态稳定超时 ({timeout:.1f}s): "
-            f"state={last_state.get('state')}, overlay={last_state.get('overlay')}, "
-            f"busy_reason={last_state.get('busy_reason')}"
+            f"state={last_poll.get('state')}, overlay={last_poll.get('overlay')}, "
+            f"busy_reason={last_poll.get('busy_reason')}"
         )
 
     def _dispatch(
