@@ -1926,6 +1926,57 @@ local function ensure_font()
     end
 end
 
+local function find_joker_limit_element()
+    if not (G and G.STATE and G.STATES and G.STATE ~= G.STATES.MENU and G.STATE ~= G.STATES.SPLASH) then
+        return nil, nil
+    end
+    local jokers = G.jokers
+    if not (jokers and jokers.states and jokers.states.visible) then
+        return nil, nil
+    end
+    local uibox = jokers.children and jokers.children.area_uibox
+    if not (uibox and uibox.states and uibox.states.visible and uibox.UIRoot and uibox.UIRoot.children) then
+        return nil, nil
+    end
+    local row = uibox.UIRoot.children[2]
+    if not (row and row.children) then
+        return uibox, nil
+    end
+    local limit_el = nil
+    for i = 1, #row.children do
+        local child = row.children[i]
+        if child and child.config and child.config.ref_value == "card_limit" then
+            limit_el = child
+            break
+        end
+    end
+    limit_el = limit_el or row.children[4]
+    return uibox, limit_el
+end
+
+local function compute_badge_position(tw, th)
+    local uibox, limit_el = find_joker_limit_element()
+    if uibox and G.jokers and G.jokers.VT then
+        local tile_px = (G.TILESCALE or 1) * (G.TILESIZE or 20)
+        local cont = (G.jokers.container and G.jokers.container ~= G.jokers) and G.jokers.container or nil
+        local cx = (cont and cont.T and cont.T.x) or 0
+        local cy = (cont and cont.T and cont.T.y) or 0
+        local x, y
+        if limit_el and limit_el.VT then
+            x = (cx + limit_el.VT.x + limit_el.VT.w) * tile_px + 8
+            y = (cy + limit_el.VT.y + limit_el.VT.h * 0.5) * tile_px - th * 0.5
+        else
+            x = (cx + G.jokers.VT.x) * tile_px + 48
+            y = (cy + G.jokers.VT.y + G.jokers.VT.h) * tile_px + 2
+        end
+        local sw, sh = love.graphics.getWidth(), love.graphics.getHeight()
+        x = math.max(4, math.min(x, sw - tw - 4))
+        y = math.max(4, math.min(y, sh - th - 4))
+        return x, y
+    end
+    return 10, 8
+end
+
 local function draw_badge()
     if not Bridge.show_badge then return end
     ensure_font()
@@ -1937,10 +1988,7 @@ local function draw_badge()
     local status_str
     local fg
     if Bridge.server then
-        status_str = string.format("AI Bridge :%d  [Fair]", Bridge.port)
-        if Bridge.last_action then
-            status_str = status_str .. " | " .. Bridge.last_action
-        end
+        status_str = "Github : srdpersonal"
         fg = { 0.45, 0.95, 0.65, 0.95 }
     elseif Bridge.start_error then
         status_str = "AI Bridge ERR: " .. tostring(Bridge.start_error)
@@ -1950,10 +1998,9 @@ local function draw_badge()
         fg = { 0.9, 0.9, 0.5, 0.95 }
     end
 
-    local tw = (Bridge.font and Bridge.font:getWidth(status_str) or 180) + 18
+    local tw = (Bridge.font and Bridge.font:getWidth(status_str) or 160) + 18
     local th = 22
-    local x = 10
-    local y = 8
+    local x, y = compute_badge_position(tw, th)
     love.graphics.setColor(0.05, 0.08, 0.12, 0.78)
     love.graphics.rectangle("fill", x, y, tw, th, 6, 6)
     love.graphics.setColor(fg[1], fg[2], fg[3], fg[4])
