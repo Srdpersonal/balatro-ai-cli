@@ -4,6 +4,9 @@
 
 A **pure, fair-play AI CLI and in-game Lua RPC bridge** for Balatro (`v1.0.1o-FULL`, LÖVE 2D engine). It enables Coding Agents and external scripts to inspect real-time game state, reason over strategy, and drive live Balatro runs directly in the actual game window—without any cheats or trainers.
 
+> [!TIP]
+> **Method A:** Just send this repo to your Agent and tell them to play Balatro.
+
 ## Live Demo
 
 In an unseeded, strictly fair live run (Red Deck / White Stake), an AI agent autonomously played via this CLI—farming economy with Mail-In Rebate, assembling a `Baron + Hanging Chad + Photograph + Constellation` engine, applying Blue Seal via Spectral Packs, cloning Polychrome face cards with Death, and scoring **8,959,586** in Ante 6 Boss (*The Serpent*):

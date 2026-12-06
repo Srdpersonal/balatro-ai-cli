@@ -4,6 +4,9 @@
 
 基于 Balatro v1.0.1o-FULL（LÖVE 2D 引擎）原生 Lua 注入实现的**纯净无作弊 AI 命令行接口（模式 A）**，可直接让 Coding Agent 或外部脚本通过命令行实时读取局面、做出决策并驱动真实游戏窗口对局。
 
+> [!TIP]
+> **Method A（最省事）：** 直接把这个仓库发给你的 Agent，让它自己去玩小丑牌就行。（*Just send this repo to your Agent and tell them to play Balatro.*）
+
 ## 实机演示
 
 在完全公平、零作弊的真实窗口对局中（红色牌组 / 赌注 1），AI Agent 通过 CLI 自主完成弃牌赚经济、构筑 `男爵 + 未断选票 + 照片 + 星座` 体系、开幻灵/塔罗包贴蓝蜡封与克隆多彩人头牌，并在 Ante 6 Boss（巨蛇）中打出单轮 **8,959,586** 分：
