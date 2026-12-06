@@ -4,8 +4,7 @@
 
 基于 Balatro v1.0.1o-FULL（LÖVE 2D 引擎）原生 Lua 注入实现的**纯净无作弊 AI 命令行接口（模式 A）**，可直接让 Coding Agent 或外部脚本通过命令行实时读取局面、做出决策并驱动真实游戏窗口对局。
 
-> [!TIP]
-> **Method A（最省事）：** 直接把这个仓库发给你的 Agent，让它自己去玩小丑牌就行。（*Just send this repo to your Agent and tell them to play Balatro.*）
+### ⚡ Cheat Code：直接把这个仓库发给你的 Agent，让它自己去玩小丑牌就行！
 
 ## 实机演示
 

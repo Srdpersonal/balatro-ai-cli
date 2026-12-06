@@ -4,8 +4,7 @@
 
 A **pure, fair-play AI CLI and in-game Lua RPC bridge** for Balatro (`v1.0.1o-FULL`, LÖVE 2D engine). It enables Coding Agents and external scripts to inspect real-time game state, reason over strategy, and drive live Balatro runs directly in the actual game window—without any cheats or trainers.
 
-> [!TIP]
-> **Method A:** Just send this repo to your Agent and tell them to play Balatro.
+### ⚡ Cheat Code: Just send this repo to your Agent and tell them to play Balatro.
 
 ## Live Demo
 
