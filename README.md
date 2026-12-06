@@ -1,55 +1,58 @@
-# Balatro（小丑牌）AI CLI & 原生桥接工具
+# Balatro AI CLI & Native Bridge
 
-基于 Balatro v1.0.1o-FULL（LÖVE 2D 引擎）原生 Lua 注入实现的**纯净无作弊 AI 命令行接口（模式 A）**，可直接让 Coding Agent 或外部脚本通过命令行实时读取局面、做出决策并驱动真实游戏窗口对局。
+**English** | [中文](README_zh.md)
 
-## 实机演示
+A **pure, fair-play AI CLI and in-game Lua RPC bridge** for Balatro (`v1.0.1o-FULL`, LÖVE 2D engine). It enables Coding Agents and external scripts to inspect real-time game state, reason over strategy, and drive live Balatro runs directly in the actual game window—without any cheats or trainers.
 
-在完全公平、零作弊的真实窗口对局中（红色牌组 / 赌注 1），AI Agent 通过 CLI 自主完成弃牌赚经济、构筑 `男爵 + 未断选票 + 照片 + 星座` 体系、开幻灵/塔罗包贴蓝蜡封与克隆多彩人头牌，并在 Ante 6 Boss（巨蛇）中打出单轮 **8,959,586** 分：
+## Live Demo
 
-| 真实游戏窗口（左上角 `AI Bridge :12346 [Fair]` 状态角标） | AI Agent 自主调用 CLI 决策链路（对应同一回合与商店构筑） |
+In an unseeded, strictly fair live run (Red Deck / White Stake), an AI agent autonomously played via this CLI—farming economy with Mail-In Rebate, assembling a `Baron + Hanging Chad + Photograph + Constellation` engine, applying Blue Seal via Spectral Packs, cloning Polychrome face cards with Death, and scoring **8,959,586** in Ante 6 Boss (*The Serpent*):
+
+| Live Game Window (`AI Bridge :12346 [Fair]` badge at top-left) | AI Agent CLI Decision Loop (exact same Ante 6 Big Blind & Shop) |
 | :---: | :---: |
-| ![Balatro AI Bridge 实机运行画面](assets/gameplay-bridge.jpg) | ![AI Agent 自主决策与 CLI 执行过程](assets/agent-workflow.jpg) |
+| ![Balatro AI Bridge live gameplay](assets/gameplay-bridge.jpg) | ![AI Agent CLI workflow](assets/agent-workflow.jpg) |
 
-## 架构概览
+## Architecture
 
-1. **游戏内 Lua Bridge**（[bridge/ai_bridge.lua](bridge/ai_bridge.lua)、[bridge/json.lua](bridge/json.lua)）
-   - 通过 [patcher.py](patcher.py) 的 `install-bridge` 模式从原始备份 `Balatro.exe.orig` 重建注入，**不包含任何修改器/作弊代码**。
-   - 复用游戏内 `love.dll` 原生内置的 LuaSocket，在本地 `127.0.0.1:12346`（可通过 `BALATRO_BRIDGE_PORT` 自定义）提供非阻塞 JSON-Lines RPC 服务。
-   - **严格公平边界**：
-     - 所有操作均执行与原生 UI 一致的合法性校验（金额、槽位、Boss 盲注规则、强制选牌等）。
-     - Boss 盲注翻面暗牌（手牌及小丑牌）保持隐藏，不泄露牌面信息。
-     - 牌库信息仅输出与游戏内「查看牌组」等价的**无序统计**，绝不暴露发牌顺序。
-   - 游戏左上角显示轻量状态角标 `AI Bridge :12346 [Fair]`，按 `F12` 可显示/隐藏。
+1. **In-Game Lua Bridge** ([bridge/ai_bridge.lua](bridge/ai_bridge.lua), [bridge/json.lua](bridge/json.lua))
+   - Cleanly rebuilt and injected from a pristine backup (`Balatro.exe.orig`) via `python patcher.py install-bridge` with **zero trainer or cheat code**.
+   - Reuses the native LuaSocket bundled inside `love.dll` to serve a non-blocking local JSON-Lines TCP RPC endpoint on `127.0.0.1:12346` (configurable via `BALATRO_BRIDGE_PORT`).
+   - **Strict Fair-Play Guarantees**:
+     - Enforces the exact same legality checks as the native UI (funds, slots, Boss Blind constraints, forced selections, etc.).
+     - Face-down cards (hand cards and flipped Jokers during Boss Blinds) stay hidden and are never leaked.
+     - Deck inspection returns only **unordered deck composition counts** matching the in-game "View Deck" panel—never draw-pile order.
+   - Displays a minimal `AI Bridge :12346 [Fair]` badge in the top-left corner (toggle visibility anytime with `F12`).
+   - Uses lightweight `poll` RPC and safe description serialization to prevent `DynaText`/`Moveable` memory and FPS leaks over long runs.
 
-2. **Python 客户端与 CLI**（[balatro_ai/](balatro_ai/)、[balatro_cli.py](balatro_cli.py)）
-   - [balatro_ai/client.py](balatro_ai/client.py)：可复用的 `BalatroClient`（内置阻塞事件同步等待与可选 JSONL 跑分日志记录，后续模式 B 自动评测可直接复用）。
-   - [balatro_ai/formatter.py](balatro_ai/formatter.py)：面向人类与 LLM 的紧凑局面文本渲染器。
-   - [balatro_cli.py](balatro_cli.py)（或 `python -m balatro_ai`）：完整 CLI 命令行入口。
+2. **Python Client & CLI** ([balatro_ai/](balatro_ai/), [balatro_cli.py](balatro_cli.py))
+   - [balatro_ai/client.py](balatro_ai/client.py): Reusable `BalatroClient` with blocking-event synchronization and optional JSONL run logging (ready for automated multi-model benchmarking).
+   - [balatro_ai/formatter.py](balatro_ai/formatter.py): Compact, LLM- and human-friendly text state renderer.
+   - [balatro_cli.py](balatro_cli.py) (or `python -m balatro_ai`): Full command-line interface covering every game phase.
 
 ---
 
-## 快速开始（纯净 AI 模式）
+## Quick Start (Pure Fair AI Mode)
 
-> 注入或还原前，请先关闭正在运行的 `Balatro.exe`。
+> Close `Balatro.exe` before installing or uninstalling the bridge.
 
-### 1. 安装纯净 AI Bridge（无修改器）
+### 1. Install the Pure AI Bridge
 
-双击 [install_bridge.bat](install_bridge.bat) 或运行：
-
-```bash
-python patcher.py install-bridge
-python patcher.py status
-```
-
-如需还原原版游戏，双击 [uninstall.bat](uninstall.bat) 或运行：
+Run `patcher.py` pointing to your `Balatro.exe` (or double-click [install_bridge.bat](install_bridge.bat) if using the configured path):
 
 ```bash
-python patcher.py uninstall
+python patcher.py install-bridge --game "C:\Program Files (x86)\Steam\steamapps\common\Balatro\Balatro.exe"
+python patcher.py status --game "C:\Program Files (x86)\Steam\steamapps\common\Balatro\Balatro.exe"
 ```
 
-### 2. 启动游戏并连接
+To restore the original unpatched `Balatro.exe` at any time (or double-click [uninstall.bat](uninstall.bat)):
 
-直接正常启动 `Balatro.exe`（或运行 `python balatro_cli.py launch`），然后查看局面：
+```bash
+python patcher.py uninstall --game "C:\Program Files (x86)\Steam\steamapps\common\Balatro\Balatro.exe"
+```
+
+### 2. Launch Balatro & Connect
+
+Launch `Balatro.exe` normally (or via `python balatro_cli.py launch --game <path>`), then check the bridge connection and live game state:
 
 ```bash
 python balatro_cli.py ping
@@ -58,50 +61,50 @@ python balatro_cli.py status
 
 ---
 
-## CLI 常用命令
+## CLI Reference
 
-所有命令均支持全局参数：`--json`（JSON 输出）、`--compact`（精简输出）、`--no-wait`（不等待动画结算）、`--port <端口>`、`--log <runs/xxx.jsonl>`。
+All commands accept global flags: `--json` (raw JSON output), `--compact` (concise state view), `--no-wait` (return immediately without waiting for animations), `--port <port>`, `--timeout <sec>`, and `--log <runs/run.jsonl>`.
 
-### 开局与系统
-| 命令 | 说明 |
+### Run & System Controls
+| Command | Description |
 | --- | --- |
-| `python balatro_cli.py status` | 查看当前完整局面（阶段、盲注、手牌、小丑、消耗牌、商店、牌型、牌库统计与合法操作） |
-| `python balatro_cli.py wait` | 等待游戏启动并进入可操作稳定状态 |
-| `python balatro_cli.py speed 4` | 设置游戏动画倍速（`0.5` ~ `16`） |
-| `python balatro_cli.py start --deck b_red --stake 1 [--seed SEED]` | 开新局（支持指定牌组、1~8 赌注、固定种子） |
-| `python balatro_cli.py continue` | 从主菜单继续存档对局 |
-| `python balatro_cli.py endless` | 通关 Ante 8 后进入无尽模式继续冲高分 |
-| `python balatro_cli.py dismiss` | 关闭当前弹窗覆盖层 |
-| `python balatro_cli.py menu` | 返回主菜单 |
+| `python balatro_cli.py status` | Show current full game state (phase, blinds, hand, Jokers, consumables, shop, hand levels, deck counts, legal actions) |
+| `python balatro_cli.py wait` | Wait until the game is connected and settled in an interactive state |
+| `python balatro_cli.py speed 4` | Set game animation speed (`0.5` ~ `16`) |
+| `python balatro_cli.py start --deck b_red --stake 1 [--seed SEED]` | Start a new run (supports deck ID, stake `1..8`, optional seed) |
+| `python balatro_cli.py continue` | Continue a saved run directly from the Main Menu (auto-loads `save.jkr`) |
+| `python balatro_cli.py endless` | Dismiss the Ante 8 Victory screen and continue into Endless Mode |
+| `python balatro_cli.py dismiss` | Dismiss the active overlay menu |
+| `python balatro_cli.py menu` | Return to the Main Menu |
 
-### 盲注与出牌
-| 命令 | 说明 |
+### Blinds & Playing Hands
+| Command | Description |
 | --- | --- |
-| `python balatro_cli.py blind select` | 选择当前盲注开始回合 |
-| `python balatro_cli.py blind skip` | 跳过小盲注 / 大盲注并领取跳盲注标签 |
-| `python balatro_cli.py blind reroll` | 重掷 Boss 盲注（需拥有对应优惠券且资金充足） |
-| `python balatro_cli.py preview 1 2 3 4 5` | 预览选中手牌构成的牌型与基础筹码/倍率（不出牌，暗牌保持隐藏） |
-| `python balatro_cli.py play 1 3 4 5 7` | 按 1-based 序号打出 1~5 张手牌 |
-| `python balatro_cli.py discard 2 6` | 按 1-based 序号弃掉 1~5 张手牌 |
-| `python balatro_cli.py sort rank` / `sort suit` | 按点数或花色整理手牌 |
-| `python balatro_cli.py reorder jokers 1 4` | 将第 1 张小丑移动到第 4 位（也支持 `hand`、`consumables` 或 `--order 3 1 2`） |
-| `python balatro_cli.py cashout` | 回合结算领取赏金进入商店 |
+| `python balatro_cli.py blind select` | Enter the current blind |
+| `python balatro_cli.py blind skip` | Skip Small/Big Blind to claim its Skip Tag |
+| `python balatro_cli.py blind reroll` | Reroll the Boss Blind (requires Director's Cut / Retcon and sufficient funds) |
+| `python balatro_cli.py preview 1 2 3 4 5` | Preview the poker hand type and base Chips/Mult for selected cards (fair-play safe on face-down cards) |
+| `python balatro_cli.py play 1 3 4 5 7` | Play 1–5 hand cards by 1-based index |
+| `python balatro_cli.py discard 2 6` | Discard 1–5 hand cards by 1-based index |
+| `python balatro_cli.py sort rank` / `sort suit` | Sort hand by rank or suit |
+| `python balatro_cli.py reorder jokers 1 4` | Move Joker `#1` to slot `#4` (also supports `hand`, `consumables`, or `--order 3 1 2`) |
+| `python balatro_cli.py cashout` | Collect round rewards and enter the shop |
 
-### 商店、卡包与卡牌管理
-| 命令 | 说明 |
+### Shop, Booster Packs & Card Management
+| Command | Description |
 | --- | --- |
-| `python balatro_cli.py shop buy 1 [--use]` | 购买商店第 1 张商品（加 `--use` 可即买即用消耗牌） |
-| `python balatro_cli.py shop voucher 1` | 购买商店第 1 张优惠券 |
-| `python balatro_cli.py shop pack 1` | 购买并打开第 1 个补充包 |
-| `python balatro_cli.py shop reroll` | 重掷商店商品 |
-| `python balatro_cli.py shop next` | 离开商店进入下一盲注 |
-| `python balatro_cli.py pack pick 2 [--targets 1 3]` | 从补充包选第 2 张牌（需选定手牌的塔罗/幻灵牌用 `--targets` 指定） |
-| `python balatro_cli.py pack skip` | 跳过当前补充包 |
-| `python balatro_cli.py use 1 [--targets 2]` | 使用消耗牌槽中的第 1 张牌 |
-| `python balatro_cli.py sell joker 2` | 出售第 2 张小丑牌（也可 `sell consumable 1`） |
+| `python balatro_cli.py shop buy 1 [--use]` | Buy shop card `#1` (add `--use` to immediately buy & use a Planet/Tarot/Spectral) |
+| `python balatro_cli.py shop voucher 1` | Buy shop voucher `#1` |
+| `python balatro_cli.py shop pack 1` | Buy and open booster pack `#1` |
+| `python balatro_cli.py shop reroll` | Reroll shop offerings |
+| `python balatro_cli.py shop next` | Leave the shop and advance to Blind Select |
+| `python balatro_cli.py pack pick 2 [--targets 1 3]` | Pick card `#2` from an open booster pack (pass `--targets` for hand-targeting Tarots/Spectrals) |
+| `python balatro_cli.py pack skip` | Skip the current booster pack |
+| `python balatro_cli.py use 1 [--targets 2]` | Use consumable `#1` (pass `--targets` if it targets hand cards) |
+| `python balatro_cli.py sell joker 2` | Sell Joker `#2` (also supports `sell consumable 1`) |
 
 ---
 
-## 附录：旧版修改器模式
+## Appendix: Legacy Trainer Mode
 
-原有的本地修改器脚本仍保留在 [trainer/trainer.lua](trainer/trainer.lua) 中，如需切换回纯修改器模式可运行 `python patcher.py install-trainer`；切换回纯净 AI 模式运行 `python patcher.py install-bridge`（两种模式均从 `Balatro.exe.orig` 独立重建，互不残留）。
+The original standalone trainer script is kept separately in [trainer/trainer.lua](trainer/trainer.lua). To switch to trainer-only mode, run `python patcher.py install-trainer`; to switch back to pure fair AI mode, run `python patcher.py install-bridge`. Both modes rebuild cleanly from `Balatro.exe.orig` and never mix code.
