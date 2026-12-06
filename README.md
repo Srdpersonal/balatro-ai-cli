@@ -2,6 +2,14 @@
 
 基于 Balatro v1.0.1o-FULL（LÖVE 2D 引擎）原生 Lua 注入实现的**纯净无作弊 AI 命令行接口（模式 A）**，可直接让 Coding Agent 或外部脚本通过命令行实时读取局面、做出决策并驱动真实游戏窗口对局。
 
+## 实机演示
+
+在完全公平、零作弊的真实窗口对局中（红色牌组 / 赌注 1），AI Agent 通过 CLI 自主完成弃牌赚经济、构筑 `男爵 + 未断选票 + 照片 + 星座` 体系、开幻灵/塔罗包贴蓝蜡封与克隆多彩人头牌，并在 Ante 6 Boss（巨蛇）中打出单轮 **8,959,586** 分：
+
+| 真实游戏窗口（左上角 `AI Bridge :12346 [Fair]` 状态角标） | AI Agent 自主调用 CLI 决策链路（对应同一回合与商店构筑） |
+| :---: | :---: |
+| ![Balatro AI Bridge 实机运行画面](assets/gameplay-bridge.jpg) | ![AI Agent 自主决策与 CLI 执行过程](assets/agent-workflow.jpg) |
+
 ## 架构概览
 
 1. **游戏内 Lua Bridge**（[bridge/ai_bridge.lua](bridge/ai_bridge.lua)、[bridge/json.lua](bridge/json.lua)）
